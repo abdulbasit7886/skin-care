@@ -127,12 +127,12 @@ export default function PrescriptionBuilder({ value, onChange, flushRef, readOnl
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border bg-muted/30 p-4">
+      <div className="rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
         <p className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
           {editingId ? 'Edit medication' : 'Add medication'}
         </p>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="space-y-1.5">
             <Label className="text-xs" htmlFor="route">Route</Label>
             <Select value={draft.route} onValueChange={(v) => setDraft((d) => ({ ...d, route: v, form: '', dose: '' }))}>
@@ -165,7 +165,7 @@ export default function PrescriptionBuilder({ value, onChange, flushRef, readOnl
             </Select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="col-span-2 space-y-1.5 sm:col-span-1">
             <Label className="text-xs" htmlFor="medicine">Medicine</Label>
             <Input id="medicine" value={draft.medicine} onChange={(e) => set('medicine', e.target.value)} placeholder="e.g. Doxycycline" />
           </div>
@@ -211,7 +211,7 @@ export default function PrescriptionBuilder({ value, onChange, flushRef, readOnl
             </Select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="col-span-2 space-y-1.5 sm:col-span-1">
             <Label className="text-xs" htmlFor="duration">Duration</Label>
             <div className="flex gap-2">
               <Input
@@ -221,7 +221,7 @@ export default function PrescriptionBuilder({ value, onChange, flushRef, readOnl
                 value={draft.duration}
                 onChange={(e) => set('duration', e.target.value)}
                 placeholder={singleDose ? 'Single dose' : 'e.g. 5'}
-                className="w-20"
+                className="w-20 shrink-0"
                 disabled={singleDose}
               />
               <Select value={draft.durationUnit} onValueChange={(v) => set('durationUnit', v)} disabled={singleDose}>
@@ -235,19 +235,19 @@ export default function PrescriptionBuilder({ value, onChange, flushRef, readOnl
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="col-span-2 space-y-1.5 sm:col-span-1">
             <Label className="text-xs" htmlFor="instructions">Instructions</Label>
             <Input id="instructions" value={draft.instructions} onChange={(e) => set('instructions', e.target.value)} placeholder="e.g. after meals" />
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+        <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
           {editingId && (
-            <Button type="button" size="sm" variant="ghost" onClick={cancelEdit} className="gap-1.5">
+            <Button type="button" size="sm" variant="ghost" onClick={cancelEdit} className="h-10 w-full gap-1.5 sm:w-auto">
               <X className="h-4 w-4" /> Cancel
             </Button>
           )}
-          <Button type="button" size="sm" onClick={commit} disabled={!draft.medicine.trim()} className="gap-1.5">
+          <Button type="button" size="sm" onClick={commit} disabled={!draft.medicine.trim()} className="h-10 w-full gap-1.5 sm:w-auto">
             {editingId ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {editingId ? 'Update medication' : 'Add to prescription'}
           </Button>

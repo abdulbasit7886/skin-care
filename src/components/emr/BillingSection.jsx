@@ -33,19 +33,20 @@ export default function BillingSection({
   const praTax = praTaxOf(consultationFee, praRate);
 
   const line = (label, amount, muted) => (
-    <div className={`flex items-center justify-between py-2 text-sm ${muted ? 'text-muted-foreground' : ''}`}>
-      <span>{label}</span>
-      <span className="font-medium">{money(amount)}</span>
+    <div className={`flex items-start justify-between gap-4 py-2 text-sm ${muted ? 'text-muted-foreground' : ''}`}>
+      <span className="min-w-0 break-words">{label}</span>
+      <span className="shrink-0 font-medium tabular-nums">{money(amount)}</span>
     </div>
   );
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="mb-4 flex items-center gap-2">
+    <section className="rounded-2xl border border-border bg-card">
+      <div className="border-b border-border px-4 py-3 sm:px-5">
         <h2 className="inline-flex items-center gap-2 font-display text-lg font-semibold">
           <Receipt className="h-5 w-5 text-primary" /> Billing & Invoice
         </h2>
       </div>
+      <div className="p-4 sm:p-5">
 
       {locked && (
         <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
@@ -58,7 +59,7 @@ export default function BillingSection({
       {/* Visit type */}
       <div className="mb-4 space-y-1.5">
         <Label>Visit type</Label>
-        <div className="inline-flex rounded-lg border border-input p-1">
+        <div className="grid grid-cols-2 rounded-lg border border-input p-1 sm:inline-grid">
           {[
             { key: 'consultation', label: 'Consultation' },
             { key: 'followup', label: 'Follow-up' },
@@ -68,7 +69,7 @@ export default function BillingSection({
               type="button"
               disabled={locked}
               onClick={() => setVisitType(opt.key)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`min-h-[2.25rem] rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
                 locked ? 'cursor-not-allowed opacity-60' : ''
               } ${
                 visitType === opt.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'
@@ -104,8 +105,8 @@ export default function BillingSection({
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>Procedures subtotal</span><span>{money(proceduresTotal)}</span>
         </div>
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>PRA Tax @ {praRate}% (included in consultation)</span><span>{money(praTax)}</span>
+        <div className="flex items-start justify-between gap-4 text-sm text-muted-foreground">
+          <span className="min-w-0">PRA Tax @ {praRate}% (included in consultation)</span><span className="shrink-0 tabular-nums">{money(praTax)}</span>
         </div>
         <p className="text-xs italic text-muted-foreground">{PRA_TAX_NOTE}</p>
         <div className="flex items-center justify-between pt-2">
@@ -113,6 +114,7 @@ export default function BillingSection({
           <span className="font-display text-lg font-semibold text-primary">{money(total)}</span>
         </div>
       </div>
-    </div>
+      </div>
+    </section>
   );
 }

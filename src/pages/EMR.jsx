@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Save, CalendarClock, Stethoscope, Video, Lock, History, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Save, CalendarClock, Stethoscope, Video, Lock, History, ShieldAlert, Eye, Printer, MapPin, ClipboardList, PenLine, FilePlus2, Loader2 } from 'lucide-react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +16,11 @@ import AddendaSection from '@/components/emr/AddendaSection';
 import { doctorNameWithTitle, printRxSlip } from '@/lib/rxSlip';
 import { praTaxOf, praRateFor, DEFAULT_PRA_RATE } from '@/lib/praTax';
 import { mrnDisplay } from '@/lib/formatId';
-import { formatClinicDateTime } from '@/lib/clinicDate';
+import { formatClinicDateTime, todayISO, addDaysISO } from '@/lib/clinicDate';
+import { Page, Section } from '@/components/data/PageHeader';
+import { DetailSkeleton, FormSkeleton } from '@/components/data/Skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { invoiceErrorMessage } from '@/lib/invoicePrintFlow';
 import WhatsAppConsultButton from '@/components/scheduling/WhatsAppConsultButton';
 import { useAuth } from '@/lib/AuthContext';
@@ -371,34 +375,73 @@ export default function EMR() {
     }
   };
 
-  if (loading) return <div className="p-10 text-center text-sm text-muted-foreground">Loading record…</div>;
-  if (!appt) return <div className="p-10 text-center text-sm text-muted-foreground">Appointment not found.</div>;
+  if (loading) {
+    return (
+      <Page width="max-w-5xl">
+        <div aria-busy="true" aria-label="Loading record">
+          <Skeleton className="mb-5 h-5 w-36" />
+          <DetailSkeleton sections={0} />
+          <div className="mt-5 space-y-5">
+            <SectionSkeleton titleWidth="w-36"><FormSkeleton fields={0} textareas={8} /></SectionSkeleton>
+            <SectionSkeleton titleWidth="w-52">
+              <div className="space-y-4">
+                {[8, 6, 5].map((n, i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-3.5 w-28" />
+                    <div className="flex flex-wrap gap-2">{Array.from({ length: n }).map((_, k) => <Skeleton key={k} className="h-9 w-24 rounded-full" />)}</div>
+                  </div>
+                ))}
+              </div>
+            </SectionSkeleton>
+            <SectionSkeleton titleWidth="w-32"><FormSkeleton fields={8} columns={3} /></SectionSkeleton>
+            <SectionSkeleton titleWidth="w-40">
+              <div className="space-y-3">{[0, 1, 2, 3].map((i) => <div key={i} className="flex justify-between"><Skeleton className="h-4 w-40" /><Skeleton className="h-4 w-20" /></div>)}</div>
+            </SectionSkeleton>
+          </div>
+        </div>
+      </Page>
+    );
+  }
+  if (!appt) {
+    return (
+      <Page width="max-w-2xl">
+        <div className="rounded-2xl border border-border bg-card p-8 text-center">
+          <p className="font-medium">Appointment not found</p>
+          <p className="mt-1 text-sm text-muted-foreground">It may have been removed or belongs to another facility.</p>
+          <Button className="mt-4" onClick={() => navigate('/appointments')}>Go to Daily List</Button>
+        </div>
+      </Page>
+    );
+  }
 
   if (!isOwner) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-10 lg:px-10">
-        <Link to="/appointments" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
-          <ArrowLeft className="h-4 w-4" /> Back to daily list
-        </Link>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
-          <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800">
+      <Page width="max-w-2xl">
+        <BackLink />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800">
               <ShieldAlert className="h-5 w-5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h1 className="font-display text-xl font-semibold">EMR restricted to the attending doctor</h1>
               <p className="mt-2 text-sm leading-relaxed">
                 This patient is booked with <span className="font-semibold">{appt.doctor_name || 'another doctor'}</span> — only
                 the attending doctor can open the EMR. Change the attending physician from the Daily List to take over.
               </p>
-              <p className="mt-2 text-xs text-amber-800">
+              <p className="mt-2 break-words text-xs text-amber-800">
                 {appt.patient_name} · {appt.date} · {appt.start_time}
               </p>
-              <Button className="mt-4" onClick={() => navigate('/appointments')}>Go to Daily List</Button>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <Button onClick={() => navigate('/appointments')}>Go to Daily List</Button>
+                {appt.patient_id && (
+                  <Button variant="outline" onClick={() => navigate(`/patients/${appt.patient_id}`)} className="bg-white/60">Open patient file</Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </Page>
     );
   }
 
@@ -417,35 +460,48 @@ export default function EMR() {
     facility,
   };
   const hasRx = Boolean((form.prescription || '').trim() || (form.labs_tests || []).length);
+  const status = emrLocked
+    ? { label: 'Locked', icon: Lock, className: 'border-amber-200 bg-amber-50 text-amber-800' }
+    : record
+      ? { label: 'Editable today', icon: PenLine, className: 'border-emerald-200 bg-emerald-50 text-emerald-800' }
+      : { label: 'New record', icon: FilePlus2, className: 'border-primary/20 bg-primary/5 text-primary' };
+  const StatusIcon = status.icon;
+  const followupBase = appt.date || todayISO();
+  const followupPicks = [
+    { label: '1 week', days: 7 },
+    { label: '2 weeks', days: 14 },
+    { label: '1 month', days: 30 },
+    { label: '3 months', days: 90 },
+  ];
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10 lg:px-10">
-      <Link to="/appointments" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
-        <ArrowLeft className="h-4 w-4" /> Back to daily list
-      </Link>
+    <Page width="max-w-5xl" className="pb-0 sm:pb-0 lg:pb-0">
+      <BackLink />
 
       {/* Header card */}
-      <div className="mb-6 rounded-2xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary/70">Electronic Medical Record</p>
-            <h1 className="mt-1 font-display text-2xl font-semibold">{appt.patient_name}</h1>
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary/70">Electronic Medical Record</p>
+              <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium', status.className)}>
+                <StatusIcon className="h-3 w-3" /> {status.label}
+              </span>
+            </div>
+            <h1 className="mt-1 break-words font-display text-2xl font-semibold leading-tight">{appt.patient_name}</h1>
             <p className="text-sm text-muted-foreground">MRN {mrnDisplay(appt.mrn)}</p>
-            {lastVisit && (
-              <button
-                type="button"
-                onClick={() => setLastVisitOpen(true)}
-                className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-blue-600 underline underline-offset-4 transition-colors hover:text-blue-700"
-              >
-                <History className="h-4 w-4" /> Last Visit
-                {lastVisit.emr?.visit_date ? ` · ${lastVisit.emr.visit_date}` : ''}
-              </button>
-            )}
           </div>
-          <div className="flex flex-wrap gap-4 text-sm">
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Stethoscope className="h-4 w-4" /> {appt.doctor_name}</span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><CalendarClock className="h-4 w-4" /> {appt.date} · {appt.start_time}</span>
-          </div>
+          {lastVisit && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setLastVisitOpen(true)} className="h-10 w-full gap-1.5 sm:w-auto">
+              <History className="h-4 w-4" /> Last visit{lastVisit.emr?.visit_date ? ` · ${lastVisit.emr.visit_date}` : ''}
+            </Button>
+          )}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4 text-sm">
+          <Chip icon={Stethoscope}>{appt.doctor_name}</Chip>
+          <Chip icon={CalendarClock}>{appt.date} · {appt.start_time}</Chip>
+          <Chip icon={appt.type === 'online' ? Video : MapPin}>{appt.type === 'online' ? 'Online consultation' : 'In-clinic visit'}</Chip>
+          {appt.reason && <Chip icon={ClipboardList}>{appt.reason}</Chip>}
         </div>
       </div>
 
@@ -461,62 +517,88 @@ export default function EMR() {
       )}
 
       {appt.type === 'online' && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4">
-          <div className="flex items-center gap-3 text-sm text-violet-900">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-violet-100 text-violet-700"><Video className="h-4 w-4" /></span>
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3 text-sm text-violet-900">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700"><Video className="h-4 w-4" /></span>
             <p>This is an <span className="font-semibold">online consultation</span> — the consultation is conducted on WhatsApp. Share this chat with the patient to start.</p>
           </div>
-          <WhatsAppConsultButton appointment={appt} patient={patient} doctor={doctor} facility={facility} label="Start WhatsApp Consult" />
+          <div className="shrink-0 [&>*]:w-full sm:[&>*]:w-auto">
+            <WhatsAppConsultButton appointment={appt} patient={patient} doctor={doctor} facility={facility} label="Start WhatsApp Consult" />
+          </div>
         </div>
       )}
 
       <div className="space-y-5">
-        {/* Textual fields */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {textFields.map((f) => (
-            <div key={f.key} className="space-y-1.5">
-              <Label>{f.label}</Label>
-              <Textarea
-                rows={2}
-                value={form[f.key] || ''}
-                onChange={(e) => setField(f.key, e.target.value)}
-                disabled={emrLocked}
-              />
-            </div>
-          ))}
-        </div>
+        {/* Clinical notes */}
+        <Section title="Clinical notes" description={emrLocked ? 'Read-only — saved record' : 'Saved automatically as you type'}>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {textFields.map((f) => (
+              <div key={f.key} className="space-y-1.5">
+                <Label htmlFor={`emr-${f.key}`}>{f.label}</Label>
+                <Textarea
+                  id={`emr-${f.key}`}
+                  rows={3}
+                  value={form[f.key] || ''}
+                  onChange={(e) => setField(f.key, e.target.value)}
+                  disabled={emrLocked}
+                  className="min-h-[5.5rem] resize-y disabled:cursor-default disabled:opacity-90"
+                />
+              </div>
+            ))}
+          </div>
+        </Section>
 
-        {/* Dropdown selects */}
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-4 font-display text-lg font-semibold">Investigations & Services</h2>
+        {/* Investigations & services */}
+        <Section title="Investigations & Services" description="Tap to select. Services and procedures are added to the bill.">
           <div className="space-y-5">
             <MultiSelect label="Labs / Tests" options={catalog.labs} value={form.labs_tests || []} onChange={(v) => setField('labs_tests', v)} placeholder="No lab tests configured" disabled={emrLocked} />
             <MultiSelect label="Services Offered" options={catalog.services.map((s) => s.name)} value={form.services_offered || []} onChange={(v) => setField('services_offered', v)} placeholder="No services configured" disabled={invoiceLocked || emrLocked} />
             <MultiSelect label="Procedures Performed" options={catalog.procedures.map((p) => p.name)} value={form.procedures_performed || []} onChange={(v) => setField('procedures_performed', v)} placeholder="No procedures configured" disabled={invoiceLocked || emrLocked} />
           </div>
-        </div>
+        </Section>
 
         {/* Prescription */}
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-4 font-display text-lg font-semibold">Prescription</h2>
+        <Section
+          title="Prescription"
+          actions={(
+            <>
+              <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => setRxOpen(true)} disabled={!hasRx}>
+                <Eye className="h-4 w-4" /> View Rx
+              </Button>
+              <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => printRxSlip(rx)} disabled={!hasRx}>
+                <Printer className="h-4 w-4" /> Print Rx
+              </Button>
+            </>
+          )}
+        >
           <PrescriptionBuilder value={form.prescription || ''} onChange={(v) => setField('prescription', v)} flushRef={prescriptionFlush} readOnly={emrLocked} />
-          <div className="mt-3 flex items-center justify-end gap-4 border-t border-border pt-3">
-            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setRxOpen(true)} disabled={!hasRx}>
-              View Rx
-            </Button>
-            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => printRxSlip(rx)} disabled={!hasRx}>
-              Print Rx
-            </Button>
-          </div>
-        </div>
+        </Section>
 
         {/* Follow up */}
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <div className="max-w-xs space-y-1.5">
-            <Label>Follow-up date</Label>
-            <Input type="date" value={form.followup_date || ''} onChange={(e) => setField('followup_date', e.target.value)} disabled={emrLocked} />
+        <Section title="Follow-up">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="w-full space-y-1.5 sm:w-56">
+              <Label htmlFor="emr-followup">Follow-up date</Label>
+              <Input id="emr-followup" type="date" value={form.followup_date || ''} onChange={(e) => setField('followup_date', e.target.value)} disabled={emrLocked} className="h-10" />
+            </div>
+            {!emrLocked && (
+              <div className="flex flex-wrap gap-2">
+                {followupPicks.map((p) => {
+                  const iso = addDaysISO(followupBase, p.days);
+                  const active = form.followup_date === iso;
+                  return (
+                    <Button key={p.days} type="button" size="sm" variant={active ? 'default' : 'outline'} className="h-10" onClick={() => setField('followup_date', iso)}>
+                      +{p.label}
+                    </Button>
+                  );
+                })}
+                {form.followup_date && (
+                  <Button type="button" size="sm" variant="ghost" className="h-10 text-muted-foreground" onClick={() => setField('followup_date', '')}>Clear</Button>
+                )}
+              </div>
+            )}
           </div>
-        </div>
+        </Section>
 
         {/* Addenda: dated notes on a saved record */}
         {record?.id && <AddendaSection emrId={record.id} canAdd={isOwner} locked={emrLocked} />}
@@ -535,17 +617,26 @@ export default function EMR() {
           locked={invoiceLocked || emrLocked}
           lockReason={invoiceLocked ? 'invoice' : emrLocked ? 'emr' : null}
         />
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="text-xs text-muted-foreground">
-            {autoState === 'saving' && 'Auto-saving…'}
-            {autoState === 'saved' && autoSavedAt && `Auto-saved at ${autoSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-            {autoState === 'error' && 'Auto-save failed — press Save EMR to retry'}
+      {/* Sticky action bar — always reachable on long charts */}
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-h-[1rem] text-xs text-muted-foreground" aria-live="polite">
+            {emrLocked && 'Locked record — add missed information as an addendum.'}
+            {!emrLocked && autoState === 'saving' && 'Auto-saving…'}
+            {!emrLocked && autoState === 'saved' && autoSavedAt && `Auto-saved at ${autoSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+            {!emrLocked && autoState === 'error' && 'Auto-save failed — press Save EMR to retry'}
           </p>
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => navigate('/appointments')}>{emrLocked ? 'Back' : 'Cancel'}</Button>
-            <Button onClick={save} disabled={saving || emrLocked} className="gap-2">
-              {emrLocked ? <Lock className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:justify-end">
+            <Button variant="ghost" onClick={() => navigate('/appointments')} className="h-10 gap-1.5 px-2 sm:px-4">
+              <ArrowLeft className="h-4 w-4" /> {emrLocked ? 'Back' : 'Cancel'}
+            </Button>
+            <Button variant="outline" onClick={() => printRxSlip(rx)} disabled={!hasRx} className="h-10 gap-1.5 px-2 sm:px-4">
+              <Printer className="h-4 w-4" /> Print Rx
+            </Button>
+            <Button onClick={save} disabled={saving || emrLocked} className="h-10 gap-1.5 px-2 sm:px-4">
+              {emrLocked ? <Lock className="h-4 w-4" /> : saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {saving ? 'Saving…' : emrLocked ? 'Locked' : 'Save EMR'}
             </Button>
           </div>
@@ -554,6 +645,32 @@ export default function EMR() {
 
       <RxViewDialog open={rxOpen} onOpenChange={setRxOpen} rx={rx} />
       <LastVisitDialog open={lastVisitOpen} onOpenChange={setLastVisitOpen} lastVisit={lastVisit} />
+    </Page>
+  );
+}
+
+function SectionSkeleton({ titleWidth = 'w-40', children }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card">
+      <div className="border-b border-border px-4 py-3 sm:px-5"><Skeleton className={cn('h-5', titleWidth)} /></div>
+      <div className="p-4 sm:p-5">{children}</div>
     </div>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link to="/appointments" className="mb-4 inline-flex min-h-[2.5rem] items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
+      <ArrowLeft className="h-4 w-4" /> Back to daily list
+    </Link>
+  );
+}
+
+function Chip({ icon: Icon, children }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-muted-foreground">
+      <Icon className="h-3.5 w-3.5 shrink-0" />
+      <span className="truncate">{children}</span>
+    </span>
   );
 }

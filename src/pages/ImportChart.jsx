@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ScanLine, Upload, Loader2, Save, FileImage, FolderOpen, PenLine, AlertTriangle } from 'lucide-react';
+import { ScanLine, Upload, Loader2, Save, FileImage, FolderOpen, PenLine, AlertTriangle, RotateCcw } from 'lucide-react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { todayISO } from '@/lib/clinicDate';
 import VisitRowsEditor from '@/components/import/VisitRowsEditor';
 import ChartPreview from '@/components/import/ChartPreview';
 import OcrTextPanel, { OcrConfidenceBadge } from '@/components/import/OcrTextPanel';
+import { Page, PageHeader, Section } from '@/components/data/PageHeader';
 
 const DEMO_FIELDS = [
   { key: 'name', label: 'Name' },
@@ -256,18 +257,22 @@ export default function ImportChart() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10 lg:px-10">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl font-semibold">Scan Patient Chart</h1>
-        <p className="mt-1 text-muted-foreground">
-          Upload a scanned A4 biodata / progress chart. OCR reads the demographics and visit history so you can review them into the patient file.
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        icon={ScanLine}
+        title="Scan Chart"
+        description="Upload a scanned A4 biodata / progress chart. OCR reads the demographics and visit history for you to review into the patient file."
+        actions={reviewing ? (
+          <Button variant="outline" onClick={() => { reset(); fileRef.current?.click(); }} className="gap-2">
+            <RotateCcw className="h-4 w-4" /> Start over
+          </Button>
+        ) : null}
+      />
 
       <input ref={fileRef} type="file" accept={ACCEPT_ATTR} className="hidden" onChange={pickFile} />
 
       {!reviewing ? (
-        <div className="rounded-2xl border-2 border-dashed border-border bg-card p-8 sm:p-10">
+        <div className="rounded-2xl border-2 border-dashed border-border bg-card p-5 sm:p-10">
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,320px)]">
             <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
               <div className="grid h-14 w-14 place-items-center rounded-2xl bg-accent text-accent-foreground">
@@ -277,16 +282,16 @@ export default function ImportChart() {
                 Select a clear, straight scan or photo of the A4 chart — JPG, PNG, WebP or PDF, up to 15 MB.
                 Each page is normalised to an A4 sheet before OCR.
               </p>
-              {file && <p className="mt-2 text-sm font-medium">{file.name}</p>}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                <Button variant="outline" onClick={() => fileRef.current?.click()} className="gap-2 rounded-xl" disabled={!!busy}>
+              {file && <p className="mt-2 max-w-full break-all text-sm font-medium">{file.name}</p>}
+              <div className="mt-5 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center lg:justify-start">
+                <Button variant="outline" onClick={() => fileRef.current?.click()} className="gap-2" disabled={!!busy}>
                   <Upload className="h-4 w-4" /> {file ? 'Change file' : 'Choose file'}
                 </Button>
-                <Button onClick={scan} disabled={!file || !!busy} className="gap-2 rounded-xl">
+                <Button onClick={scan} disabled={!file || !!busy} className="gap-2">
                   {busy === 'ocr' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanLine className="h-4 w-4" />}
                   {busy === 'ocr' ? 'Reading chart…' : 'Scan with OCR'}
                 </Button>
-                <Button variant="ghost" onClick={enterManually} disabled={!!busy} className="gap-2 rounded-xl">
+                <Button variant="ghost" onClick={enterManually} disabled={!!busy} className="gap-2">
                   {busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenLine className="h-4 w-4" />}
                   Enter manually
                 </Button>
@@ -298,20 +303,15 @@ export default function ImportChart() {
             {previewUrl ? (
               <ChartPreview url={previewUrl} file={file} />
             ) : (
-              <div className="mx-auto aspect-[210/297] w-full max-w-[220px] rounded-sm border border-dashed border-border bg-muted/30" aria-hidden="true" />
+              <div className="mx-auto hidden aspect-[210/297] w-full max-w-[220px] rounded-sm border border-dashed border-border bg-muted/30 lg:block" aria-hidden="true" />
             )}
           </div>
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-2"><FileImage className="h-4 w-4" /> {file?.name || 'No chart attached'}</span>
-              {ocr && <OcrConfidenceBadge confidence={ocr.confidence} />}
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => { reset(); fileRef.current?.click(); }} className="gap-1.5">
-              <Upload className="h-3.5 w-3.5" /> Use a different chart
-            </Button>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <span className="inline-flex min-w-0 items-center gap-2"><FileImage className="h-4 w-4 shrink-0" /> <span className="truncate">{file?.name || 'No chart attached'}</span></span>
+            {ocr && <OcrConfidenceBadge confidence={ocr.confidence} />}
           </div>
 
           {ocr && (
@@ -323,13 +323,14 @@ export default function ImportChart() {
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-6">
-              <div className="rounded-2xl border border-border bg-card p-5">
-                <h2 className="mb-4 font-display text-lg font-semibold">Demographics</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
+              <Section title="Demographics" description="Name is required; everything else is optional.">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {DEMO_FIELDS.map((f) => (
-                    <div key={f.key} className="space-y-1.5">
-                      <Label>{f.label}</Label>
+                    <div key={f.key} className={f.key === 'address' || f.key === 'previous_diagnosis' ? 'space-y-1.5 sm:col-span-2' : 'space-y-1.5'}>
+                      <Label htmlFor={`demo-${f.key}`}>{f.label}{f.key === 'name' ? ' *' : ''}</Label>
                       <Input
+                        id={`demo-${f.key}`}
+                        inputMode={f.key === 'contact_no' || f.key === 'cnic' || f.key === 'age' ? 'numeric' : undefined}
                         value={demo[f.key] || ''}
                         onChange={(e) => setField(f.key, e.target.value)}
                         placeholder={f.key === 'contact_no' ? '03XX-XXXXXXX' : f.key === 'cnic' ? 'XXXXX-XXXXXXX-X' : ''}
@@ -337,12 +338,11 @@ export default function ImportChart() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </Section>
 
-              <div className="rounded-2xl border border-border bg-card p-5">
-                <h2 className="mb-4 font-display text-lg font-semibold">Visit History</h2>
+              <Section title="Visit history" description="Saved as imported records in the patient file.">
                 <VisitRowsEditor visits={visits} onChange={setVisits} />
-              </div>
+              </Section>
             </div>
 
             <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
@@ -351,19 +351,19 @@ export default function ImportChart() {
             </aside>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pt-1 sm:backdrop-blur-none">
             {createdPatientId && (
-              <Button variant="outline" onClick={() => navigate(`/patients/${createdPatientId}`)} className="gap-2 rounded-xl">
+              <Button variant="outline" onClick={() => navigate(`/patients/${createdPatientId}`)} className="gap-2">
                 <FolderOpen className="h-4 w-4" /> Open patient file
               </Button>
             )}
-            <Button onClick={save} disabled={saving} className="gap-2 rounded-xl">
+            <Button onClick={save} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {saving ? 'Saving…' : createdPatientId ? 'Save again' : 'Save to patient file'}
             </Button>
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

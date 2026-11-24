@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import PageHeader from '@/site/components/PageHeader';
 import { primaryBtn } from '@/site/components/buttons';
 import { usePageTitle, useSiteData } from '@/site/SiteData';
+import { ServiceListSkeleton } from '@/site/components/SiteSkeletons';
 
 function ServiceList({ title, items }) {
   if (!items.length) return null;
@@ -32,7 +33,7 @@ export default function Services() {
       />
       <div className="mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8 lg:pb-20">
         {loading ? (
-          <p className="py-12 text-[var(--ink-soft)]" aria-busy="true">Loading services…</p>
+          <ServiceListSkeleton />
         ) : (
           <>
             <ServiceList title="Consultations and treatments" items={services} />

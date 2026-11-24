@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Inbox, Loader2, Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /*
  * DataTable — the one table used across the portal.
@@ -28,7 +29,12 @@ import { cn } from '@/lib/utils';
  * toolbar: node (e.g. <DateRangeFilter/>) rendered with the filters
  * actions: node rendered at the right end of the toolbar (e.g. export buttons)
  * rowActions: (row) => node     onRowClick: (row) => void
- * pagination: { pageSize } | false (client paging)       loadMore: { hasMore, loading, onLoadMore } (server paging)
+ * pagination — numbered pages + rows-per-page selector (default: client-side, 25 rows):
+ *   { pageSize?, pageSizeOptions? }                                  client paging over `data`
+ *   { mode: 'server', page, pageSize, total, onPageChange, onPageSizeChange?, pageSizeOptions? }
+ *                                                                    `data` is the current page from the API
+ *   false                                                            no paging
+ * loadMore: { hasMore, loading, onLoadMore, total? }   endless-list alternative to pages
  * initialSort: { key, dir: 'asc'|'desc' }
  * emptyState: { icon, title, description, action }
  * footer: node (e.g. totals) shown under the table
@@ -105,13 +111,27 @@ export default function DataTable({
     return rows;
   }, [data, query, localFilters, sort, columns, filters]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- client pagination
-  const pageSize = pagination && !loadMore ? pagination.pageSize || 25 : null;
-  const [page, setPage] = useState(1);
-  const pageCount = pageSize ? Math.max(1, Math.ceil(processed.length / pageSize)) : 1;
-  useEffect(() => { setPage(1); }, [query, localFilters, data]);
-  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
-  const visible = pageSize ? processed.slice((page - 1) * pageSize, page * pageSize) : processed;
+  // ---- pagination (client-side over `data`, or server-side where `data` is one page)
+  const serverPaging = !!pagination && pagination.mode === 'server';
+  const paged = !!pagination && !loadMore;
+  const [localSize, setLocalSize] = useState(pagination?.pageSize || 25);
+  const [localPage, setLocalPage] = useState(1);
+  const pageSize = serverPaging ? pagination.pageSize || 25 : localSize;
+  const page = serverPaging ? pagination.page || 1 : localPage;
+  const totalRows = serverPaging ? (pagination.total ?? data.length) : processed.length;
+  const pageCount = paged ? Math.max(1, Math.ceil(totalRows / pageSize)) : 1;
+  const setPage = (p) => {
+    const next = Math.min(Math.max(1, p), pageCount);
+    if (serverPaging) pagination.onPageChange?.(next);
+    else setLocalPage(next);
+  };
+  const setPageSize = (n) => {
+    if (serverPaging) { pagination.onPageSizeChange?.(n); pagination.onPageChange?.(1); }
+    else { setLocalSize(n); setLocalPage(1); }
+  };
+  useEffect(() => { if (!serverPaging) setLocalPage(1); }, [query, localFilters, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!serverPaging && localPage > pageCount) setLocalPage(pageCount); }, [localPage, pageCount, serverPaging]);
+  const visible = paged && !serverPaging ? processed.slice((page - 1) * pageSize, page * pageSize) : processed;
 
   const activeFilterCount = filters.filter((f) => filterValue(f) !== 'all').length + (query.trim() ? 1 : 0);
   const clearAll = () => {
@@ -221,7 +241,7 @@ export default function DataTable({
                   <tr key={`sk-${i}`} className="border-t border-border">
                     {columns.map((col) => (
                       <td key={col.key} className={cn('px-4 py-3.5', col.hideBelow && hideClass[col.hideBelow])}>
-                        <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+                        <Skeleton className={cn("h-4", ["w-3/4", "w-1/2", "w-2/3", "w-5/6"][(i + columns.indexOf(col)) % 4])} />
                       </td>
                     ))}
                     {rowActions && <td className="px-4 py-3.5" />}
@@ -258,8 +278,8 @@ export default function DataTable({
           {loading && !visible.length ? (
             Array.from({ length: 4 }).map((_, i) => (
               <div key={`msk-${i}`} className="space-y-2 p-4">
-                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-                <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-3/4" />
               </div>
             ))
           ) : visible.length === 0 ? (
@@ -306,23 +326,17 @@ export default function DataTable({
       </div>
 
       {/* ---- paging */}
-      {pageSize && processed.length > 0 && (
-        <div className="flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground sm:flex-row">
-          <span>
-            Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, processed.length)} of {processed.length}
-          </span>
-          {pageCount > 1 && (
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="gap-1">
-                <ChevronLeft className="h-4 w-4" /> Prev
-              </Button>
-              <span className="px-2 tabular-nums">{page} / {pageCount}</span>
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(pageCount, p + 1))} disabled={page === pageCount} className="gap-1">
-                Next <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
+      {paged && totalRows > 0 && (
+        <Pager
+          page={page}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          total={totalRows}
+          onPage={setPage}
+          onPageSize={serverPaging && !pagination.onPageSizeChange ? null : setPageSize}
+          sizes={pagination.pageSizeOptions || [10, 25, 50, 100]}
+          loading={loading}
+        />
       )}
       {loadMore && (
         <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
@@ -335,5 +349,84 @@ export default function DataTable({
         </div>
       )}
     </div>
+  );
+}
+
+// Page numbers to show: first, last and the current page ±1, with gaps marked.
+function pageList(page, count) {
+  const set = new Set([1, count, page - 1, page, page + 1].filter((p) => p >= 1 && p <= count));
+  if (page <= 3) [2, 3, 4].forEach((p) => p <= count && set.add(p));
+  if (page >= count - 2) [count - 1, count - 2, count - 3].forEach((p) => p >= 1 && set.add(p));
+  const sorted = [...set].sort((a, b) => a - b);
+  const out = [];
+  sorted.forEach((p, i) => {
+    if (i && p - sorted[i - 1] > 1) out.push(`gap-${p}`);
+    out.push(p);
+  });
+  return out;
+}
+
+function Pager({ page, pageCount, pageSize, total, onPage, onPageSize, sizes, loading }) {
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+  const btn = 'h-9 min-w-9 px-2';
+  return (
+    <nav aria-label="Pagination" className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-muted-foreground sm:justify-start">
+        <span className="tabular-nums">
+          Showing <span className="font-medium text-foreground">{from}–{to}</span> of <span className="font-medium text-foreground">{total}</span>
+          {loading && <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+        </span>
+        {onPageSize && (
+          <div className="flex items-center gap-2">
+            <span className="whitespace-nowrap">Rows per page</span>
+            <Select value={String(pageSize)} onValueChange={(v) => onPageSize(Number(v))}>
+              <SelectTrigger className="h-9 w-[4.75rem]" aria-label="Rows per page"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {sizes.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+      {pageCount > 1 && (
+        <div className="flex items-center justify-between gap-1 sm:justify-end">
+          <Button variant="outline" size="sm" className={cn(btn, 'hidden sm:inline-flex')} onClick={() => onPage(1)} disabled={page === 1} aria-label="First page">
+            <ChevronsLeft className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="sm" className={cn(btn, 'gap-1')} onClick={() => onPage(page - 1)} disabled={page === 1} aria-label="Previous page">
+            <ChevronLeft className="h-4 w-4" /><span className="sm:hidden">Prev</span>
+          </Button>
+          {/* phones: compact */}
+          <span className="px-2 tabular-nums text-muted-foreground sm:hidden">
+            Page <span className="font-medium text-foreground">{page}</span> of {pageCount}
+          </span>
+          {/* tablets / desktops: page numbers */}
+          <div className="hidden items-center gap-1 sm:flex">
+            {pageList(page, pageCount).map((p) => (typeof p === 'string' ? (
+              <span key={p} className="px-1 text-muted-foreground" aria-hidden="true">…</span>
+            ) : (
+              <Button
+                key={p}
+                size="sm"
+                variant={p === page ? 'default' : 'ghost'}
+                className={cn(btn, 'tabular-nums')}
+                onClick={() => onPage(p)}
+                aria-label={`Page ${p}`}
+                aria-current={p === page ? 'page' : undefined}
+              >
+                {p}
+              </Button>
+            )))}
+          </div>
+          <Button variant="outline" size="sm" className={cn(btn, 'gap-1')} onClick={() => onPage(page + 1)} disabled={page === pageCount} aria-label="Next page">
+            <span className="sm:hidden">Next</span><ChevronRight className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="sm" className={cn(btn, 'hidden sm:inline-flex')} onClick={() => onPage(pageCount)} disabled={page === pageCount} aria-label="Last page">
+            <ChevronsRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </nav>
   );
 }

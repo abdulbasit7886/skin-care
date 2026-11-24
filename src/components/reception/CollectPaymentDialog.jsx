@@ -107,19 +107,19 @@ export default function CollectPaymentDialog({ invoice, open, onOpenChange, onSe
 
         <div className="space-y-4">
           <div className="rounded-xl bg-muted/60 p-4 text-sm">
-            <div className="flex justify-between py-1"><span className="text-muted-foreground">Patient</span><span className="font-medium">{invoice.patient_name}</span></div>
-            <div className="flex justify-between py-1"><span className="text-muted-foreground">Doctor</span><span className="font-medium">{invoice.doctor_name}</span></div>
+            <div className="flex justify-between gap-3 py-1"><span className="text-muted-foreground">Patient</span><span className="min-w-0 truncate text-right font-medium">{invoice.patient_name}</span></div>
+            <div className="flex justify-between gap-3 py-1"><span className="text-muted-foreground">Doctor</span><span className="min-w-0 truncate text-right font-medium">{invoice.doctor_name}</span></div>
           </div>
 
           <div className="divide-y divide-border rounded-xl border border-border">
-            <div className="flex justify-between px-4 py-2.5 text-sm"><span className="text-muted-foreground">Invoiced amount</span><span className="font-medium">{money(subtotal)}</span></div>
-            <div className="flex justify-between px-4 py-2.5 text-sm"><span className="text-muted-foreground">PRA Tax @ {Number(invoice.tax_rate || 0)}% (included in consultation)</span><span className="font-medium">{money(tax)}</span></div>
+            <div className="flex justify-between gap-3 px-4 py-2.5 text-sm"><span className="text-muted-foreground">Invoiced amount</span><span className="shrink-0 font-medium tabular-nums">{money(subtotal)}</span></div>
+            <div className="flex justify-between gap-3 px-4 py-2.5 text-sm"><span className="text-muted-foreground">PRA Tax @ {Number(invoice.tax_rate || 0)}% (included in consultation)</span><span className="shrink-0 font-medium tabular-nums">{money(tax)}</span></div>
             {discountAmount > 0 && (
-              <div className="flex justify-between px-4 py-2.5 text-sm"><span className="text-muted-foreground">Discount</span><span className="text-rose-700">- {money(discountAmount)}</span></div>
+              <div className="flex justify-between gap-3 px-4 py-2.5 text-sm"><span className="text-muted-foreground">Discount</span><span className="shrink-0 tabular-nums text-rose-700">- {money(discountAmount)}</span></div>
             )}
-            <div className="flex justify-between px-4 py-2.5"><span className="font-display font-semibold">Total payable</span><span className="font-display font-semibold text-primary">{money(grand)}</span></div>
+            <div className="flex justify-between gap-3 px-4 py-2.5"><span className="font-display font-semibold">Total payable</span><span className="shrink-0 font-display font-semibold tabular-nums text-primary">{money(grand)}</span></div>
             {alreadyPaid > 0 && (
-              <div className="flex justify-between px-4 py-2.5 text-sm"><span className="text-muted-foreground">Already paid</span><span className="text-emerald-700">{money(alreadyPaid)}</span></div>
+              <div className="flex justify-between gap-3 px-4 py-2.5 text-sm"><span className="text-muted-foreground">Already paid</span><span className="shrink-0 tabular-nums text-emerald-700">{money(alreadyPaid)}</span></div>
             )}
             <p className="px-4 py-2 text-xs italic text-muted-foreground">{PRA_TAX_NOTE}</p>
           </div>
@@ -127,14 +127,14 @@ export default function CollectPaymentDialog({ invoice, open, onOpenChange, onSe
           {canEditDiscount && (
             <div className="space-y-1.5">
               <Label>Discount (Rs)</Label>
-              <Input type="number" min="0" step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" />
+              <Input type="number" inputMode="decimal" min="0" step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" className="tabular-nums" />
             </div>
           )}
 
-          <div className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Amount paid (Rs)</Label>
-              <Input type="number" min="0" step="0.01" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} />
+              <Input type="number" inputMode="decimal" min="0" step="0.01" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} className="tabular-nums" />
             </div>
             <div className="space-y-1.5">
               <Label>Mode of payment</Label>
@@ -150,14 +150,14 @@ export default function CollectPaymentDialog({ invoice, open, onOpenChange, onSe
             </div>
           </div>
 
-          <div className="flex justify-between rounded-xl bg-card px-4 py-2.5 text-sm border border-border">
+          <div className="flex justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-sm">
             <span className="text-muted-foreground">Balance after payment</span>
-            <span className={`font-semibold ${balanceAfter <= 0 ? 'text-emerald-700' : 'text-amber-700'}`}>{money(balanceAfter)}</span>
+            <span className={`shrink-0 font-semibold tabular-nums ${balanceAfter <= 0 ? 'text-emerald-700' : 'text-amber-700'}`}>{money(balanceAfter)}</span>
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange?.(false)}>Cancel</Button>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange?.(false)}>Cancel</Button>
           <Button onClick={settle} disabled={saving} className="gap-2">
             <Printer className="h-4 w-4" /> {saving ? 'Saving…' : (balanceAfter <= 0 ? 'Print & Settle' : 'Record Payment')}
           </Button>

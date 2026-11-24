@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import TabHeader from '@/components/setup/TabHeader';
+import { FormSkeleton } from '@/components/data/Skeletons';
 import { Building2, Save, Loader2, ImagePlus } from 'lucide-react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
@@ -101,30 +103,28 @@ export default function FacilityTab() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-12 text-sm text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6"><FormSkeleton fields={2} columns={1} /></div>
+        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6"><FormSkeleton fields={9} columns={2} textareas={1} /></div>
       </div>
     );
   }
 
   return (
     <form onSubmit={save} className="space-y-6">
-      <div className="rounded-2xl border border-border bg-card p-6">
-        <div className="inline-flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-primary" />
-          <h2 className="font-display text-lg font-semibold">Facility Registration</h2>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          These details identify your clinic across the app and printed invoices.
-        </p>
-      </div>
+      <TabHeader
+        icon={Building2}
+        title="Facility registration"
+        description="These details identify your clinic across the app and on printed invoices and prescriptions."
+        className="mb-0"
+      />
 
-      <div className="rounded-2xl border border-border bg-card p-6">
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         {/* Logo */}
         <div className="mb-6">
           <Label>Facility logo</Label>
-          <div className="mt-2 flex items-center gap-4">
-            <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-xl border border-border bg-secondary">
+          <div className="mt-2 flex flex-wrap items-center gap-4">
+            <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-secondary">
               {form.logo_url ? (
                 <Image src={form.logo_url} alt="Facility logo" fittingType="fit" className="h-full w-full" />
               ) : (
@@ -183,8 +183,8 @@ export default function FacilityTab() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end">
-          <Button type="submit" disabled={saving} className="gap-2">
+        <div className="mt-6 flex justify-end border-t border-border pt-5">
+          <Button type="submit" disabled={saving} className="h-10 w-full gap-2 sm:w-auto">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {saving ? 'Saving…' : 'Save facility details'}
           </Button>

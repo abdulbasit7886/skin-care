@@ -4,6 +4,7 @@ import PageHeader from '@/site/components/PageHeader';
 import DoctorCard from '@/site/components/DoctorCard';
 import { primaryBtn } from '@/site/components/buttons';
 import { usePageTitle, useSiteData } from '@/site/SiteData';
+import { DoctorGridSkeleton } from '@/site/components/SiteSkeletons';
 
 export default function Doctors() {
   usePageTitle('Doctors');
@@ -16,9 +17,7 @@ export default function Doctors() {
       />
       <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
         {loading ? (
-          <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading doctors">
-            {[0, 1, 2].map((i) => <div key={i} className="hs-arch aspect-[4/5] animate-pulse bg-[var(--rose)]/60 motion-reduce:animate-none" />)}
-          </div>
+          <DoctorGridSkeleton />
         ) : doctors.length === 1 ? (
           <DoctorCard doctor={doctors[0]} wide />
         ) : (

@@ -141,7 +141,7 @@ export default function EditInvoiceDialog({ invoice, open, onOpenChange, onSaved
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-2xl">
+      <DialogContent className="max-w-2xl rounded-2xl">
         <DialogHeader>
           <DialogTitle className="inline-flex items-center gap-2 font-display text-xl">
             <Pencil className="h-5 w-5 text-primary" /> Amend invoice
@@ -186,9 +186,9 @@ export default function EditInvoiceDialog({ invoice, open, onOpenChange, onSaved
             onChange={(v) => set({ service_items: v, services_total: sumOf(catalog.services, v) })}
             placeholder="No services configured"
           />
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <span className="text-muted-foreground">Services subtotal (Rs)</span>
-            <Input type="number" min="0" className="h-8 w-36 text-right" value={form.services_total} onChange={(e) => set({ services_total: e.target.value })} />
+            <Input type="number" min="0" className="h-9 w-full text-right tabular-nums sm:w-36" value={form.services_total} onChange={(e) => set({ services_total: e.target.value })} />
           </div>
           <MultiSelect
             label="Procedures"
@@ -197,9 +197,9 @@ export default function EditInvoiceDialog({ invoice, open, onOpenChange, onSaved
             onChange={(v) => set({ procedure_items: v, procedures_total: sumOf(catalog.procedures, v) })}
             placeholder="No procedures configured"
           />
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <span className="text-muted-foreground">Procedures subtotal (Rs)</span>
-            <Input type="number" min="0" className="h-8 w-36 text-right" value={form.procedures_total} onChange={(e) => set({ procedures_total: e.target.value })} />
+            <Input type="number" min="0" className="h-9 w-full text-right tabular-nums sm:w-36" value={form.procedures_total} onChange={(e) => set({ procedures_total: e.target.value })} />
           </div>
         </div>
 
@@ -227,14 +227,14 @@ export default function EditInvoiceDialog({ invoice, open, onOpenChange, onSaved
         </div>
 
         <div className="divide-y divide-border rounded-xl border border-border text-sm">
-          <div className="flex justify-between px-4 py-2"><span className="text-muted-foreground">Invoiced amount</span><span>{money(total)}</span></div>
-          <div className="flex justify-between px-4 py-2"><span className="text-muted-foreground">PRA Tax @ {taxRate}% (included in consultation)</span><span>{money(taxAmount)}</span></div>
-          <div className="flex justify-between px-4 py-2 font-semibold"><span>Total payable</span><span className="text-primary">{money(grand)}</span></div>
-          <div className="flex justify-between px-4 py-2"><span className="text-muted-foreground">Balance</span><span className={balance > 0 ? 'text-amber-700' : 'text-emerald-700'}>{money(balance)}</span></div>
+          <div className="flex justify-between gap-3 px-4 py-2"><span className="text-muted-foreground">Invoiced amount</span><span>{money(total)}</span></div>
+          <div className="flex justify-between gap-3 px-4 py-2"><span className="text-muted-foreground">PRA Tax @ {taxRate}% (included in consultation)</span><span>{money(taxAmount)}</span></div>
+          <div className="flex justify-between gap-3 px-4 py-2 font-semibold"><span>Total payable</span><span className="text-primary">{money(grand)}</span></div>
+          <div className="flex justify-between gap-3 px-4 py-2"><span className="text-muted-foreground">Balance</span><span className={balance > 0 ? 'text-amber-700' : 'text-emerald-700'}>{money(balance)}</span></div>
         </div>
 
-        <DialogFooter className="gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange?.(false)}>{saved ? 'Close' : 'Cancel'}</Button>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange?.(false)}>{saved ? 'Close' : 'Cancel'}</Button>
           {saved && saved.status === 'paid' && (
             <Button variant="outline" onClick={printCorrected} className="gap-2">
               <Printer className="h-4 w-4" /> {saved.is_corrected ? 'Print corrected invoice' : 'Print invoice'}

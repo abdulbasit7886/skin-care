@@ -68,7 +68,7 @@ export default function InvoiceViewDialog({ invoice, open, onOpenChange, onPrint
           </DialogTitle>
         </DialogHeader>
 
-        <div className="rounded-xl border border-border p-5">
+        <div className="rounded-xl border border-border p-4 sm:p-5">
           {/* Clinic header */}
           <div className="border-b border-border pb-4">
             <div className="inline-flex items-center gap-2">
@@ -79,9 +79,9 @@ export default function InvoiceViewDialog({ invoice, open, onOpenChange, onPrint
           </div>
 
           {/* Meta */}
-          <div className="grid grid-cols-2 gap-y-2 py-4 text-sm">
-            <div><p className="text-xs text-muted-foreground">Patient</p><p className="font-medium">{invoice.patient_name}</p><p className="text-xs text-muted-foreground">MRN {mrnDisplay(invoice.mrn) || '—'}</p></div>
-            <div className="text-right"><p className="text-xs text-muted-foreground">Attending Doctor</p><p className="font-medium">{invoice.doctor_name}</p></div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3 py-4 text-sm">
+            <div className="min-w-0"><p className="text-xs text-muted-foreground">Patient</p><p className="break-words font-medium">{invoice.patient_name}</p><p className="text-xs text-muted-foreground">MRN {mrnDisplay(invoice.mrn) || '—'}</p></div>
+            <div className="min-w-0 text-right"><p className="text-xs text-muted-foreground">Attending doctor</p><p className="break-words font-medium">{invoice.doctor_name}</p></div>
             <div><p className="text-xs text-muted-foreground">Visit date</p><p className="font-medium">{fmtDate(invoice.visit_date)}</p></div>
             <div className="text-right"><p className="text-xs text-muted-foreground">Visit time</p><p className="font-medium">{invoice.visit_time || '—'}</p></div>
           </div>
@@ -90,26 +90,26 @@ export default function InvoiceViewDialog({ invoice, open, onOpenChange, onPrint
           <div className="border-t border-border pt-3">
             <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Services offered</p>
             <ul className="space-y-1 text-sm">
-              <li className="flex justify-between"><span>{invoice.visit_type === 'followup' ? 'Follow-up consultation' : 'Consultation'}</span><span>{money(invoice.consultation_fee)}</span></li>
+              <li className="flex justify-between gap-3"><span>{invoice.visit_type === 'followup' ? 'Follow-up consultation' : 'Consultation'}</span><span className="shrink-0 tabular-nums">{money(invoice.consultation_fee)}</span></li>
               {(invoice.service_items || []).map((s, i) => (
-                <li key={`s${i}`} className="flex justify-between text-muted-foreground"><span>· {s}</span><span>included</span></li>
+                <li key={`s${i}`} className="flex justify-between gap-3 text-muted-foreground"><span>· {s}</span><span>included</span></li>
               ))}
               {(invoice.procedure_items || []).map((p, i) => (
-                <li key={`p${i}`} className="flex justify-between text-muted-foreground"><span>· {p}</span><span>included</span></li>
+                <li key={`p${i}`} className="flex justify-between gap-3 text-muted-foreground"><span>· {p}</span><span>included</span></li>
               ))}
             </ul>
           </div>
 
           {/* Totals */}
           <div className="mt-4 space-y-1.5 border-t border-border pt-3 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Invoiced amount</span><span>{money(subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">PRA Tax @ {Number(invoice.tax_rate || 0)}% (included in consultation)</span><span>{money(tax)}</span></div>
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Invoiced amount</span><span className="shrink-0 tabular-nums">{money(subtotal)}</span></div>
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">PRA Tax @ {Number(invoice.tax_rate || 0)}% (included in consultation)</span><span className="shrink-0 tabular-nums">{money(tax)}</span></div>
             {discount > 0 && (
-              <div className="flex justify-between"><span className="text-muted-foreground">Discount</span><span className="text-rose-700">- {money(discount)}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-muted-foreground">Discount</span><span className="text-rose-700">- {money(discount)}</span></div>
             )}
-            <div className="flex justify-between font-display text-base font-semibold"><span>Total payable</span><span className="text-primary">{money(grand)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Paid ({modeLabel(invoice.payment_mode)})</span><span className="text-emerald-700">{money(paid)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Balance</span><span>{money(balance)}</span></div>
+            <div className="flex justify-between gap-3 font-display text-base font-semibold"><span>Total payable</span><span className="shrink-0 tabular-nums text-primary">{money(grand)}</span></div>
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Paid ({modeLabel(invoice.payment_mode)})</span><span className="shrink-0 tabular-nums text-emerald-700">{money(paid)}</span></div>
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Balance</span><span className="shrink-0 tabular-nums">{money(balance)}</span></div>
             <p className="pt-1 text-right text-xs italic text-muted-foreground">{PRA_TAX_NOTE}</p>
           </div>
         </div>
@@ -122,8 +122,8 @@ export default function InvoiceViewDialog({ invoice, open, onOpenChange, onPrint
           </p>
         )}
 
-        <DialogFooter className="gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange?.(false)}>Close</Button>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange?.(false)}>Close</Button>
           {isAdmin && onEdit && (
             <Button variant="outline" className="gap-2" onClick={() => onEdit(invoice)}>
               <Pencil className="h-4 w-4" /> {printed ? 'Amend (corrected invoice)' : 'Edit'}

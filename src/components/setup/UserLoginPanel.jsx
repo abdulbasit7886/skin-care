@@ -5,7 +5,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import PasswordChecklist, { isPasswordValid } from '@/components/PasswordChecklist';
 import { ROLE_LABELS } from '@/lib/roles';
 import { formatClinicDateTime } from '@/lib/clinicDate';
@@ -121,13 +121,13 @@ export default function UserLoginPanel({ kind, recordId, email, fullName, role, 
   };
 
   return (
-    <div className="mt-2 rounded-xl border border-border bg-muted/30 p-4">
-      <div className="mb-3 flex items-center gap-2">
+    <div className="rounded-xl border border-border bg-muted/30 p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
         <h4 className="text-sm font-semibold">Portal Login</h4>
-        {!canEdit && <span className="ml-auto text-xs text-muted-foreground">Only admins may manage logins</span>}
+        {!canEdit && <span className="w-full text-xs text-muted-foreground sm:ml-auto sm:w-auto">Only admins may manage logins</span>}
         {canEdit && !recordId && (
-          <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="inline-flex w-full items-center gap-1 text-xs text-muted-foreground sm:ml-auto sm:w-auto">
             <Lock className="h-3 w-3" aria-hidden="true" /> Save the record first to enable
           </span>
         )}
@@ -142,9 +142,9 @@ export default function UserLoginPanel({ kind, recordId, email, fullName, role, 
       ) : login ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-md border border-border bg-card px-2.5 py-1 font-medium">{login.username}</span>
-            {login.email && <span className="text-muted-foreground">{login.email}</span>}
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{ROLE_LABELS[login.role] || login.role}</span>
+            <span className="max-w-full truncate rounded-md border border-border bg-card px-2.5 py-1 font-mono text-[13px] font-medium">{login.username}</span>
+            {login.email && <span className="min-w-0 truncate text-muted-foreground">{login.email}</span>}
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{roleName || ROLE_LABELS[login.role] || login.role}</span>
             {login.is_active ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Active
@@ -158,11 +158,11 @@ export default function UserLoginPanel({ kind, recordId, email, fullName, role, 
           <p className="text-xs text-muted-foreground">
             Last login: {login.last_login_at ? formatClinicDateTime(login.last_login_at) : 'never'}
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setResetOpen(true)} disabled={busy}>
+          <div className="grid grid-cols-1 gap-2 min-[420px]:flex min-[420px]:flex-wrap">
+            <Button size="sm" variant="outline" className="h-10 gap-1.5" onClick={() => setResetOpen(true)} disabled={busy}>
               <RotateCcw className="h-4 w-4" aria-hidden="true" /> Reset password
             </Button>
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={toggleActive} disabled={busy}>
+            <Button size="sm" variant="outline" className="h-10 gap-1.5" onClick={toggleActive} disabled={busy}>
               {login.is_active ? <><Ban className="h-4 w-4" aria-hidden="true" /> Disable login</> : <><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Enable login</>}
             </Button>
           </div>
@@ -201,9 +201,9 @@ export default function UserLoginPanel({ kind, recordId, email, fullName, role, 
               <PasswordChecklist password={form.password} className="pt-1" />
             </div>
           </div>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">Role: {roleName || ROLE_LABELS[role] || role}</p>
-            <Button size="sm" onClick={create} disabled={creating || !passwordOk || !form.username.trim()} className="gap-1.5">
+            <Button size="sm" onClick={create} disabled={creating || !passwordOk || !form.username.trim()} className="h-10 w-full gap-1.5 sm:w-auto">
               <UserPlus className="h-4 w-4" aria-hidden="true" /> {creating ? 'Creating…' : 'Create login'}
             </Button>
           </div>
@@ -211,7 +211,7 @@ export default function UserLoginPanel({ kind, recordId, email, fullName, role, 
       )}
 
       <Dialog open={resetOpen} onOpenChange={(o) => { setResetOpen(o); if (!o) setResetPw({ password: '', confirm: '' }); }}>
-        <DialogContent className="max-w-sm rounded-2xl">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">Reset password</DialogTitle>
             <DialogDescription>Set a new password for {login?.full_name || login?.username}.</DialogDescription>
@@ -227,12 +227,12 @@ export default function UserLoginPanel({ kind, recordId, email, fullName, role, 
             </div>
             <PasswordChecklist password={resetPw.password} confirm={resetPw.confirm} />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setResetOpen(false)}>Cancel</Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetOpen(false)}>Cancel</Button>
             <Button onClick={doReset} disabled={busy || !isPasswordValid(resetPw.password, resetPw.confirm)}>
               {busy ? 'Saving…' : 'Reset password'}
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

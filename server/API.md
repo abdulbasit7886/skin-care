@@ -134,7 +134,7 @@ enforced for data) and the employee's login always takes its role from the emplo
 
 ## Audit log — `/api/admin/audit` (super_admin)
 
-`GET /api/admin/audit?facility_id=&entity=&action=&user_id=&from=YYYY-MM-DD&to=YYYY-MM-DD&cursor=&limit=`
+`GET /api/admin/audit?facility_id=&entity=&action=&user_id=&from=YYYY-MM-DD&to=YYYY-MM-DD&limit=&skip=` (or `cursor=` instead of `skip`)
 → `{ items: [Audit], has_more, next_cursor }`
 
 `Audit` = `{ id, facility_id, facility_name, entity, record_id, action, user_id, user_name, user_role, summary,

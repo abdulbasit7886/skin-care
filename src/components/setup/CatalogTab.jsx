@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Syringe, FlaskConical, Sparkles } from 'lucide-react';
 import { api } from '@/api/client';
 import { useToast } from '@/components/ui/use-toast';
 import CatalogSection from '@/components/setup/CatalogSection';
@@ -27,15 +28,25 @@ export default function CatalogTab({ canEditCharges = true }) {
         setLoading(false);
       }
     })();
-  }, []);
-
-  if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="space-y-6">
-      <CatalogSection title="Procedures" entity="Procedure" singular="Procedure" withPrice items={procedures} onChange={setProcedures} canEditCharges={canEditCharges} />
-      <CatalogSection title="Lab Tests" entity="LabTest" singular="Lab test" items={labs} onChange={setLabs} />
-      <CatalogSection title="Services Offered" entity="Service" singular="Service" withPrice items={services} onChange={setServices} canEditCharges={canEditCharges} />
+    <div className="space-y-10">
+      <CatalogSection
+        title="Procedures" entity="Procedure" singular="Procedure" withPrice icon={Syringe}
+        description="Procedures performed during a visit, billed at the charge below."
+        items={procedures} onChange={setProcedures} canEditCharges={canEditCharges} loading={loading}
+      />
+      <CatalogSection
+        title="Services" entity="Service" singular="Service" withPrice icon={Sparkles}
+        description="Services offered at the clinic, billed at the charge below."
+        items={services} onChange={setServices} canEditCharges={canEditCharges} loading={loading}
+      />
+      <CatalogSection
+        title="Lab tests" entity="LabTest" singular="Lab test" icon={FlaskConical}
+        description="Investigations a doctor can advise."
+        items={labs} onChange={setLabs} loading={loading}
+      />
     </div>
   );
 }

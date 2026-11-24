@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { UserCog, Plus, Pencil, Trash2, Loader2, Users, ShieldAlert } from 'lucide-react';
+import { UserCog, Plus, Pencil, Trash2, Loader2, Users, ShieldAlert, Info } from 'lucide-react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,13 +9,12 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { CUSTOM_ROLE_BASES, CUSTOM_ROLE_PAGES, ROUTE_PAGES } from '@/lib/roles';
+import { Page, PageHeader } from '@/components/data/PageHeader';
+import DataTable from '@/components/data/DataTable';
+import ConfirmDialog from '@/components/setup/ConfirmDialog';
 
 const PAGE_GROUPS = [
   { title: 'Reception module', keys: ['/patients', '/scheduling', '/import-chart', '/archived-records', '/appointments', '/reception'] },
@@ -100,97 +99,64 @@ export default function Roles() {
     }
   };
 
+  const columns = [
+    {
+      key: 'name', header: 'Role', sortable: true, mobile: 'title',
+      cell: (r) => (
+        <div className="min-w-0">
+          <p className="font-medium">{r.name}</p>
+          {r.description && <p className="mt-0.5 line-clamp-2 max-w-xs text-xs text-muted-foreground">{r.description}</p>}
+        </div>
+      ),
+    },
+    { key: 'base_role', header: 'Access level', sortable: true, mobile: 'subtitle', value: (r) => baseLabel(r.base_role), className: 'whitespace-nowrap text-muted-foreground' },
+    { key: 'permissions', header: 'Pages', value: (r) => (r.permissions || []).map(pageLabel).join(', '), cell: (r) => <PageChips pages={r.permissions} landing={r.landing_page} /> },
+    { key: 'employee_count', header: 'Employees', align: 'center', sortable: true, value: (r) => r.employee_count || 0, cell: (r) => <span className="inline-flex items-center gap-1 tabular-nums"><Users className="h-3.5 w-3.5 text-muted-foreground md:hidden" />{r.employee_count || 0}</span> },
+    { key: 'is_active', header: 'Status', mobile: 'badge', value: (r) => (r.is_active ? 'Active' : 'Inactive'), cell: (r) => <StatusBadge active={r.is_active} /> },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-      <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-semibold sm:text-3xl">
-            <UserCog className="h-7 w-7 text-primary" aria-hidden="true" /> Roles
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Create roles such as Nurse or Lab Technician, choose the pages they can open, then assign them to employees in any facility (SetUp → Employees).
-          </p>
-        </div>
-        <Button onClick={openNew} className="w-full gap-2 sm:w-auto">
-          <Plus className="h-4 w-4" aria-hidden="true" /> New role
-        </Button>
+    <Page>
+      <PageHeader
+        icon={UserCog}
+        title="Roles"
+        description="Create roles such as Nurse or Lab Technician, choose the pages they can open, then assign them to employees in any facility (SetUp → Employees)."
+        actions={<Button onClick={openNew} className="gap-2"><Plus className="h-4 w-4" aria-hidden="true" /> New role</Button>}
+      />
+
+      <div className="mb-5 flex gap-3 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <p>
+          <span className="font-medium text-foreground">Built-in roles</span> — Super Admin, Administrator, Doctor, Front Desk and Accounts — are always available.
+          Custom roles can never open the EMR or administration pages; patient records stay with the attending doctor.
+        </p>
       </div>
 
-      <div className="mb-6 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">Built-in roles</p>
-        <p className="mt-1">Super Admin, Administrator, Doctor, Front Desk and Accounts are always available. Custom roles can never open the EMR or administration pages — patient records stay with the attending doctor.</p>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-      ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
-          <UserCog className="mx-auto h-10 w-10 text-muted-foreground/60" aria-hidden="true" />
-          <p className="mt-3 font-medium">No custom roles yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Create one to give staff like nurses or lab technicians exactly the pages they need.</p>
-          <Button onClick={openNew} className="mt-5 gap-2"><Plus className="h-4 w-4" aria-hidden="true" /> Create the first role</Button>
-        </div>
-      ) : (
-        <>
-          {/* phones: cards */}
-          <div className="space-y-3 md:hidden">
-            {items.map((r) => (
-              <div key={r.id} className="rounded-2xl border border-border bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{r.name}</p>
-                    <p className="text-xs text-muted-foreground">{baseLabel(r.base_role)}</p>
-                  </div>
-                  <StatusBadge active={r.is_active} />
-                </div>
-                {r.description && <p className="mt-2 text-sm text-muted-foreground">{r.description}</p>}
-                <PageChips pages={r.permissions} landing={r.landing_page} className="mt-3" />
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="h-3.5 w-3.5" /> {r.employee_count} employee{r.employee_count === 1 ? '' : 's'}</span>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => openEdit(r)} className="gap-1.5"><Pencil className="h-3.5 w-3.5" /> Edit</Button>
-                    <Button size="sm" variant="outline" onClick={() => setToDelete(r)} className="gap-1.5 text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* tablets / desktops: table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Access level</th>
-                  <th className="px-4 py-3">Pages</th>
-                  <th className="px-4 py-3 text-center">Employees</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((r) => (
-                  <tr key={r.id} className="border-t border-border align-top">
-                    <td className="px-4 py-3">
-                      <p className="font-medium">{r.name}</p>
-                      {r.description && <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">{r.description}</p>}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{baseLabel(r.base_role)}</td>
-                    <td className="px-4 py-3"><PageChips pages={r.permissions} landing={r.landing_page} /></td>
-                    <td className="px-4 py-3 text-center">{r.employee_count}</td>
-                    <td className="px-4 py-3"><StatusBadge active={r.is_active} /></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(r)} className="gap-1.5"><Pencil className="h-3.5 w-3.5" /> Edit</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setToDelete(r)} className="gap-1.5 text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        loading={loading}
+        search={{ placeholder: 'Search roles…', keys: ['name', 'description'] }}
+        filters={[
+          { key: 'base', label: 'Access', options: CUSTOM_ROLE_BASES.map((b) => ({ value: b.value, label: b.label })), predicate: (r, v) => r.base_role === v },
+          { key: 'status', label: 'Status', options: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }], predicate: (r, v) => (v === 'active' ? r.is_active : !r.is_active) },
+        ]}
+        initialSort={{ key: 'name', dir: 'asc' }}
+        onRowClick={openEdit}
+        rowActions={(r) => (
+          <>
+            <Button size="sm" variant="ghost" onClick={() => openEdit(r)} className="h-9 gap-1.5"><Pencil className="h-4 w-4" /> Edit</Button>
+            <Button size="sm" variant="ghost" onClick={() => setToDelete(r)} className="h-9 gap-1.5 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /> Delete</Button>
+          </>
+        )}
+        emptyState={{
+          icon: UserCog,
+          title: 'No custom roles yet',
+          description: 'Create one to give staff like nurses or lab technicians exactly the pages they need.',
+          action: <Button onClick={openNew} className="gap-2"><Plus className="h-4 w-4" aria-hidden="true" /> Create the first role</Button>,
+        }}
+        caption="Custom roles"
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl rounded-2xl">
@@ -200,16 +166,16 @@ export default function Roles() {
           </DialogHeader>
 
           <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="role-name">Role name *</Label>
                 <Input id="role-name" placeholder="e.g. Nurse" maxLength={40} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </div>
               <div className="space-y-1.5">
-                <Label>Status</Label>
-                <label className="flex h-10 items-center justify-between rounded-md border border-input px-3 text-sm">
+                <Label htmlFor="role-active">Status</Label>
+                <label className="flex h-10 cursor-pointer items-center justify-between rounded-md border border-input bg-background px-3 text-sm">
                   <span>{form.is_active ? 'Active' : 'Inactive'}</span>
-                  <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
+                  <Switch id="role-active" checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
                 </label>
               </div>
             </div>
@@ -220,8 +186,8 @@ export default function Roles() {
             </div>
 
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Access level *</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <legend className="mb-2 text-sm font-medium">Access level *</legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {CUSTOM_ROLE_BASES.map((b) => (
                   <button
                     key={b.value}
@@ -229,7 +195,7 @@ export default function Roles() {
                     onClick={() => setForm({ ...form, base_role: b.value })}
                     aria-pressed={form.base_role === b.value}
                     className={cn(
-                      'rounded-xl border p-3 text-left transition-colors',
+                      'rounded-xl border p-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       form.base_role === b.value ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:border-primary/40'
                     )}
                   >
@@ -241,13 +207,13 @@ export default function Roles() {
             </fieldset>
 
             <fieldset className="space-y-3">
-              <legend className="text-sm font-medium">Pages *</legend>
+              <legend className="mb-2 text-sm font-medium">Pages *</legend>
               {PAGE_GROUPS.map((g) => (
                 <div key={g.title}>
                   <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{g.title}</p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
                     {g.keys.map((key) => (
-                      <label key={key} className={cn('flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors', form.permissions.includes(key) ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/50')}>
+                      <label key={key} className={cn('flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors', form.permissions.includes(key) ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/50')}>
                         <Checkbox checked={form.permissions.includes(key)} onCheckedChange={(v) => togglePage(key, !!v)} />
                         {pageLabel(key)}
                       </label>
@@ -263,7 +229,7 @@ export default function Roles() {
             <div className="space-y-1.5">
               <Label>Opens on after login</Label>
               <Select value={form.landing_page || undefined} onValueChange={(v) => setForm({ ...form, landing_page: v })} disabled={!orderedPages.length}>
-                <SelectTrigger><SelectValue placeholder="Choose a page" /></SelectTrigger>
+                <SelectTrigger className="h-10"><SelectValue placeholder="Choose a page" /></SelectTrigger>
                 <SelectContent>
                   {orderedPages.map((k) => <SelectItem key={k} value={k}>{pageLabel(k)}</SelectItem>)}
                 </SelectContent>
@@ -271,7 +237,7 @@ export default function Roles() {
             </div>
           </div>
 
-          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button onClick={save} disabled={saving || !valid} className="gap-2">
               {saving && <Loader2 className="h-4 w-4 animate-spin" />} {editId ? 'Save changes' : 'Create role'}
@@ -280,29 +246,25 @@ export default function Roles() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent className="w-[95vw] max-w-md rounded-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{toDelete?.name}”?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {toDelete?.employee_count
-                ? `${toDelete.employee_count} employee(s) still have this role. Give them another role first, or edit the role and mark it inactive.`
-                : 'The role is removed from the list. This is recorded in the audit log.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={remove} disabled={!!toDelete?.employee_count} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete role</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      <ConfirmDialog
+        open={!!toDelete}
+        onOpenChange={(o) => !o && setToDelete(null)}
+        title={`Delete “${toDelete?.name}”?`}
+        description={toDelete?.employee_count
+          ? `${toDelete.employee_count} employee(s) still have this role. Give them another role first, or edit the role and mark it inactive.`
+          : 'The role is removed from the list. This is recorded in the audit log.'}
+        confirmLabel="Delete role"
+        destructive
+        disabled={!!toDelete?.employee_count}
+        onConfirm={remove}
+      />
+    </Page>
   );
 }
 
 function StatusBadge({ active }) {
   return (
-    <span className={cn('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium', active ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground')}>
+    <span className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', active ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground')}>
       {active ? 'Active' : 'Inactive'}
     </span>
   );
@@ -312,7 +274,7 @@ function PageChips({ pages = [], landing, className }) {
   return (
     <div className={cn('flex flex-wrap gap-1.5', className)}>
       {CUSTOM_ROLE_PAGES.filter((k) => pages.includes(k)).map((k) => (
-        <span key={k} className={cn('rounded-full border px-2 py-0.5 text-xs', k === landing ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-foreground/80')} title={k === landing ? 'Opens here after login' : undefined}>
+        <span key={k} className={cn('whitespace-nowrap rounded-full border px-2 py-0.5 text-xs', k === landing ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-foreground/80')} title={k === landing ? 'Opens here after login' : undefined}>
           {pageLabel(k)}{k === landing ? ' ★' : ''}
         </span>
       ))}

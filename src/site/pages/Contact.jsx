@@ -5,6 +5,7 @@ import PageHeader from '@/site/components/PageHeader';
 import { WhatsappIcon } from '@/site/components/SocialIcons';
 import { primaryBtn, secondaryBtn } from '@/site/components/buttons';
 import { mapsUrl, telUrl, usePageTitle, useSiteData, whatsappUrl } from '@/site/SiteData';
+import { ContactLinesSkeleton } from '@/site/components/SiteSkeletons';
 
 const EMPTY = { name: '', email: '', phone: '', subject: '', message: '' };
 const FIELD_ORDER = ['name', 'email', 'phone', 'subject', 'message'];
@@ -138,12 +139,13 @@ function ContactForm() {
 }
 
 function ContactDetails() {
-  const { clinic } = useSiteData();
+  const { clinic, loading } = useSiteData();
   const wa = whatsappUrl(clinic.whatsapp, 'Hello, I would like to book a consultation.');
   return (
     <aside className="space-y-8">
       <div>
         <h2 className="text-[1.75rem]">Reach the clinic</h2>
+        {loading ? <ContactLinesSkeleton /> : (
         <ul className="mt-5 space-y-4">
           <li className="flex gap-3">
             <MapPin className="mt-1 h-5 w-5 shrink-0 text-[var(--plum)]" aria-hidden="true" />
@@ -163,6 +165,7 @@ function ContactDetails() {
             <a href={`mailto:${clinic.email}`} className="break-all hover:text-[var(--teal)]">{clinic.email}</a>
           </li>
         </ul>
+        )}
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className={`${primaryBtn} mt-6`}>
             <WhatsappIcon width={18} height={18} />

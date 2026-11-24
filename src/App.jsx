@@ -29,17 +29,12 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { landingForUser } from '@/lib/roles';
 import ScrollToTop from './components/ScrollToTop';
-
-const Spinner = () => (
-  <div className="fixed inset-0 flex items-center justify-center">
-    <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
-  </div>
-);
+import { AuthCardSkeleton } from '@/components/data/Skeletons';
 
 // Login / password pages: a signed-in user goes straight to their landing page.
 const PublicOnly = ({ children }) => {
   const { isAuthenticated, isLoadingAuth, authChecked, user } = useAuth();
-  if (isLoadingAuth || !authChecked) return <Spinner />;
+  if (isLoadingAuth || !authChecked) return <AuthCardSkeleton />;
   if (isAuthenticated) return <Navigate to={landingForUser(user)} replace />;
   return children;
 };

@@ -37,16 +37,17 @@ export default function ChangeDoctorDialog({ appointment, doctors, open, onOpenC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display">Change doctor</DialogTitle>
+          <DialogTitle className="font-display text-xl">Change attending doctor</DialogTitle>
           <DialogDescription>
             {appointment ? `${appointment.patient_name} · ${appointment.mrn || ''}` : ''}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2 py-2">
+        <div className="space-y-2 py-1">
           <Label>Assigned doctor</Label>
+          <p className="text-xs text-muted-foreground">Possible until the EMR is started. The patient then appears on the new doctor's list.</p>
           <Select value={doctorId} onValueChange={setDoctorId}>
             <SelectTrigger><SelectValue placeholder="Select a doctor" /></SelectTrigger>
             <SelectContent>
@@ -58,7 +59,7 @@ export default function ChangeDoctorDialog({ appointment, doctors, open, onOpenC
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={save} disabled={saving || !doctorId || doctorId === appointment?.doctor_id}>
             {saving ? 'Saving…' : 'Change doctor'}
           </Button>

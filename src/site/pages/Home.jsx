@@ -9,6 +9,7 @@ import { WhatsappIcon } from '@/site/components/SocialIcons';
 import { primaryBtn, secondaryBtn } from '@/site/components/buttons';
 import { concerns, testimonials } from '@/site/content';
 import { mapsUrl, telUrl, usePageTitle, useSiteData, whatsappUrl } from '@/site/SiteData';
+import { DoctorGridSkeleton } from '@/site/components/SiteSkeletons';
 
 function Hero() {
   const { clinic } = useSiteData();
@@ -81,9 +82,7 @@ function DoctorsPreview() {
           <Link to="/doctors" className="hs-link">Meet the doctors</Link>
         </div>
         {loading ? (
-          <div className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading doctors">
-            {[0, 1, 2].map((i) => <div key={i} className="hs-arch aspect-[4/5] animate-pulse bg-[var(--rose)]/60 motion-reduce:animate-none" />)}
-          </div>
+          <DoctorGridSkeleton withBio={false} className="mt-10" />
         ) : shown.length === 1 ? (
           <div className="mt-10"><DoctorCard doctor={shown[0]} wide /></div>
         ) : (

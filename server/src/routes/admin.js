@@ -366,7 +366,7 @@ router.get('/audit', requireRoles('super_admin'), async (req, res) => {
   if (q.to && dateRe.test(q.to)) and.push({ created_date: { lte: clinicDayBoundary(q.to, true) } });
   const where = and.length ? { AND: and } : {};
   const take = Math.min(Math.max(Number(q.limit) || 50, 1), 200);
-  const skip = decodeCursor(q.cursor);
+  const skip = q.cursor ? decodeCursor(q.cursor) : Math.max(0, Math.trunc(Number(q.skip) || 0));
   const [rows, total] = await Promise.all([
     prisma.auditLog.findMany({ where, orderBy: [{ created_date: 'desc' }, { id: 'desc' }], skip, take }),
     prisma.auditLog.count({ where }),

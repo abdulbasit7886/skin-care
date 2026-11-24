@@ -20,17 +20,18 @@ export default function MultiSelect({ label, options, value = [], onChange, plac
             <button
               type="button"
               key={opt}
+              aria-pressed={active}
               disabled={disabled}
               onClick={() => toggle(opt)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-all',
+                'inline-flex min-h-[2.5rem] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-left text-sm transition-all sm:min-h-[2.25rem]',
                 disabled && 'cursor-not-allowed opacity-50',
                 active
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-card text-foreground/70 hover:border-primary/40 hover:bg-accent/40'
               )}
             >
-              {active && <Check className="h-3.5 w-3.5" />}
+              {active && <Check className="h-3.5 w-3.5 shrink-0" />}
               {opt}
             </button>
           );
