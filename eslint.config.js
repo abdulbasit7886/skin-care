@@ -69,5 +69,14 @@ export default [
       "unused-imports/no-unused-vars": ["warn", { vars: "all", varsIgnorePattern: "^_", args: "after-used", argsIgnorePattern: "^_" }],
     },
   },
-  { ignores: ["dist/**", "server/storage/**", "node_modules/**"] },
+  {
+    files: ["worker/**/*.js"],
+    ...pluginJs.configs.recommended,
+    languageOptions: {
+      globals: globals.serviceworker,
+      ecmaVersion: 2023,
+      sourceType: "module",
+    },
+  },
+  { ignores: ["dist/**", "server/storage/**", "node_modules/**", ".wrangler/**"] },
 ];

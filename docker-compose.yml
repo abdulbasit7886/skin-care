@@ -3,6 +3,7 @@
 services:
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped # starts again with Docker after a reboot
     environment:
       POSTGRES_USER: health_synapsis
       POSTGRES_PASSWORD: health_synapsis_dev

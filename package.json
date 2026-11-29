@@ -20,6 +20,12 @@
     "db:seed": "node server/prisma/seed.js",
     "db:seed:sample": "node server/prisma/seed-sample.js",
     "db:studio": "prisma studio",
+    "prod:start": "pm2 start ecosystem.config.cjs",
+    "prod:restart": "pm2 startOrRestart ecosystem.config.cjs --update-env",
+    "prod:stop": "pm2 stop ecosystem.config.cjs",
+    "prod:logs": "pm2 logs",
+    "prod:db:deploy": "node --env-file=.env.production node_modules/prisma/build/index.js migrate deploy",
+    "prod:db:seed": "node --env-file=.env.production server/prisma/seed.js",
     "postinstall": "prisma generate"
   },
   "dependencies": {
